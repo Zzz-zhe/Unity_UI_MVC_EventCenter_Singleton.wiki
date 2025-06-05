@@ -27,17 +27,20 @@ MVC 架构 ：提高代码可维护性和可测试性。模型、视图和控制
 单例系统：
 通过私有静态泛型成员变量和公共泛型成员属性构成单例系统的基础，通过其他类对单例模式基类进行继承而使用，在使用成员属性访问单例模式类时，在基类中通过反射调用私有构造函数实例化对象，规定继承单例模式基类的类必须实现私有无参构造函数。
 通过反射Type中的GetConstructor方法获取继承类的无参私有构造函数信息并进行调用以创建获取单例模式类，如果没有在继承单例基类的类中实现无参私有构造函数，那么将报错提醒，这样继承单例模式基类的类都会有无参私有构造函数，更加安全的达到单例模式的唯一性。如果担心通过反射创建单例模式类，那么可以通过在构造函数中判断，是否创建了单例模式类，让装载单例模式类的私有静态成员变量不为空，如果不为空时调用构造函数，那么直接报错。单例模式基类都添加了防止场景切换移除的方法，同时通过判断避免了回到场景再次创建单例的问题。
+
 Type type = typeof(T);
 ConstructorInfo info = type.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic,null,Type.EmptyTypes,null);
 if (info != null)
     instance = info.Invoke(null) as T;
 else
     Debug.LogError("没有得到对应的无参构造函数");
+
 （以上代码中instance为存储单例模式类的私有静态成员变量）
 为保证线程安全，将创建单例模式类用lock包括，如果存在多线程，单例基类的子类为方法加锁lock(lockObj){}（lockObj来自父类）
 
 事件中心：
 继承单例系统中不继承Mono的单例基类，用字典记录对应的时间与关联的逻辑，通过添加事件函数在字典对应的事件添加监听和移除监听，仅需要在需要响应处添加事件监听，触发处使用事件触发方法即可，双方没有直接连接，从而降低耦合度，同时减少代码书写。创建抽象父类与有泛型委托的泛型类作为子类，使用父类作为字典的值，用里氏替换原则让事件监听的方法变为泛型方法，来使得事件监听更加精准与方便，同时也避免了如果字典值使用委托object泛型导致的装箱拆箱的性能消耗。
+
 public abstract class EventInfoBase{ }
 public class EventInfo<T>:EventInfoBase
 {
@@ -48,8 +51,11 @@ public class EventInfo<T>:EventInfoBase
         actions += action;
     }
 }
+
 事件中心记录事件关联逻辑的字典，字典的键使用枚举记录，从而避免字符串拼写错误导致出现问题
+
 private Dictionary<E_EventType, EventInfoBase> eventDic = new Dictionary<E_EventType, EventInfoBase>();
+
 其中注意，在添加事件监听后一定要在类销毁时移除对应的所有事件监听，不然会造成内存泄露。
 
 MVC分层：Model/View/Controller的职责边界
